@@ -1,0 +1,14 @@
+[package]
+name = "iongate-observability"
+version.workspace = true
+edition.workspace = true
+description = "Observability: Prometheus metrics, OpenTelemetry tracing, access logging"
+
+[dependencies]
+iongate-core.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+prometheus.workspace = true
+serde.workspace = true
+serde_json.workspace = true

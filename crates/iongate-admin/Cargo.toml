@@ -1,0 +1,13 @@
+[package]
+name = "iongate-admin"
+version.workspace = true
+edition.workspace = true
+description = "Admin API: REST + gRPC management of routes, plugins, upstreams"
+
+[dependencies]
+iongate-core.workspace = true
+iongate-config.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
