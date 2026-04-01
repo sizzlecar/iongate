@@ -120,6 +120,11 @@ impl ProxyHttp for GatewayEngine {
         ctx.plugin_ctx = RequestContext::new(path.clone(), method.clone(), query);
         ctx.plugin_ctx.request_headers = headers.clone();
 
+        // Detect protocol — gRPC/WebSocket/SSE skip response body buffering
+        let protocol = iongate_core::protocol::detect(&headers, None);
+        ctx.buffer_response = protocol.should_buffer_response();
+        ctx.plugin_ctx.set::<String>("protocol", format!("{:?}", protocol));
+
         // Plugin Phase 1: Access
         if let Err(e) = self.pipeline.run_access(&mut ctx.plugin_ctx).await {
             return self.send_error(session, e.status, &e.to_json()).await;
@@ -170,7 +175,15 @@ impl ProxyHttp for GatewayEngine {
         ctx: &mut Self::CTX,
     ) -> Result<Box<HttpPeer>> {
         let addr = ctx.upstream_addr.as_deref().unwrap_or("127.0.0.1:80");
-        let peer = HttpPeer::new(addr, false, String::new());
+        let protocol_str = ctx.plugin_ctx.get::<String>("protocol").cloned().unwrap_or_default();
+        let use_tls = false; // TODO: TLS support
+        let mut peer = HttpPeer::new(addr, use_tls, String::new());
+
+        // gRPC requires HTTP/2 to upstream
+        if protocol_str == "Grpc" {
+            peer.options.set_http_version(2, 2);
+        }
+
         Ok(Box::new(peer))
     }
 

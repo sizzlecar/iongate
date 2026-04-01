@@ -13,3 +13,4 @@ pub mod engine;
 pub mod error;
 pub mod circuit_breaker;
 pub mod retry;
+pub mod protocol;
