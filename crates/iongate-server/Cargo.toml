@@ -1,0 +1,37 @@
+[package]
+name = "iongate-server"
+version.workspace = true
+edition.workspace = true
+description = "iongate server binary: assembles core + config + plugin + Pingora into a runnable gateway"
+
+[[bin]]
+name = "iongate"
+path = "src/main.rs"
+
+[dependencies]
+iongate-core.workspace = true
+iongate-config.workspace = true
+iongate-plugin.workspace = true
+iongate-crypto.workspace = true
+pingora.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+arc-swap.workspace = true
+once_cell.workspace = true
+regex.workspace = true
+moka.workspace = true
+
+# Business plugin dependencies
+fred.workspace = true
+reqwest.workspace = true
+maxminddb.workspace = true
+md5.workspace = true
+bytes.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util", "macros"] }
