@@ -1,0 +1,14 @@
+/target/
+**/*.rs.bk
+.idea/
+.vscode/
+*.swp
+.DS_Store
+*.log
+
+# Business-specific configs (contain credentials, internal IPs)
+iongate-local-test.yaml
+crates/iongate-server/test_fixtures/nacos_real_config.yaml
+/tmp/
+.env
+.env.*

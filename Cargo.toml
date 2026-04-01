@@ -1,0 +1,85 @@
+[workspace]
+members = [
+    "crates/iongate-core",
+    "crates/iongate-config",
+    "crates/iongate-plugin",
+    "crates/iongate-crypto",
+    "crates/iongate-admin",
+    "crates/iongate-observability",
+    "crates/iongate-server",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "A high-performance, plugin-driven API gateway built on Rust and Pingora"
+repository = "https://github.com/seekee/iongate"
+
+[workspace.dependencies]
+# Async
+tokio = { version = "1", features = ["full"] }
+async-trait = "0.1"
+
+# Proxy engine
+pingora = { version = "0.5", features = ["proxy"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_yaml = "0.9"
+
+# HTTP
+reqwest = { version = "0.12", features = ["json", "rustls-tls"], default-features = false }
+http = "1"
+bytes = "1"
+
+# Crypto
+aes = "0.8"
+ecb = "0.1"
+md5 = "0.7"
+rsa = { version = "0.9", features = ["pkcs5"] }
+base64 = "0.22"
+jsonwebtoken = "9"
+rand = "0.8"
+
+# Storage
+redb = "2"
+
+# Data
+fred = { version = "10", features = ["enable-rustls"] }
+maxminddb = "0.24"
+moka = { version = "0.12", features = ["future", "sync"] }
+
+# WASM
+wasmtime = "29"
+
+# Encoding
+percent-encoding = "2"
+urlencoding = "2"
+regex = "1"
+
+# Observability
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+prometheus = "0.13"
+opentelemetry = "0.28"
+
+# Config
+arc-swap = "1"
+once_cell = "1"
+
+# Internal crates
+iongate-core = { path = "crates/iongate-core" }
+iongate-config = { path = "crates/iongate-config" }
+iongate-plugin = { path = "crates/iongate-plugin" }
+iongate-crypto = { path = "crates/iongate-crypto" }
+iongate-admin = { path = "crates/iongate-admin" }
+iongate-observability = { path = "crates/iongate-observability" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

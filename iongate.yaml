@@ -1,0 +1,25 @@
+# iongate example configuration
+
+listen: "0.0.0.0:8080"
+
+# Upstream services
+upstreams:
+  httpbin:
+    nodes: ["httpbin.org:80"]
+    strategy: round_robin
+
+# Routes
+routes:
+  - id: httpbin-get
+    path: /get
+    upstream: httpbin
+
+  - id: httpbin-anything
+    path: /anything
+    upstream: httpbin
+
+# Global plugins (applied to all routes)
+global_plugins: []
+
+# Plugin-specific settings
+plugin_settings: {}
