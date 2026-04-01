@@ -167,10 +167,57 @@ fn main() {
     let mut proxy_service = pingora::prelude::http_proxy_service(&server.configuration, gateway);
     proxy_service.add_tcp(&listen_addr);
 
-    tracing::info!(listen = %listen_addr, "iongate ready");
+    // Start metrics/health endpoint on separate port (like Spring management.server.port)
+    let metrics_addr = std::env::var("METRICS_ADDR").unwrap_or_else(|_| "0.0.0.0:8090".into());
+    let metrics_addr_clone = metrics_addr.clone();
+    std::thread::spawn(move || {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        rt.block_on(async {
+            start_metrics_server(&metrics_addr_clone).await;
+        });
+    });
+
+    tracing::info!(listen = %listen_addr, metrics = %metrics_addr, "iongate ready");
 
     server.add_service(proxy_service);
     server.run_forever();
+}
+
+/// Minimal HTTP server for /metrics and /health endpoints
+async fn start_metrics_server(addr: &str) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = match tokio::net::TcpListener::bind(addr).await {
+        Ok(l) => l,
+        Err(e) => {
+            tracing::error!("metrics server bind failed: {}", e);
+            return;
+        }
+    };
+    tracing::info!(addr = addr, "metrics server started");
+
+    loop {
+        if let Ok((mut stream, _)) = listener.accept().await {
+            tokio::spawn(async move {
+                let mut buf = [0u8; 1024];
+                let n = stream.read(&mut buf).await.unwrap_or(0);
+                let request = String::from_utf8_lossy(&buf[..n]);
+
+                let (status, body) = if request.contains("GET /metrics") {
+                    ("200 OK", iongate_observability::metrics::render())
+                } else if request.contains("GET /health") {
+                    ("200 OK", r#"{"status":"UP"}"#.to_string())
+                } else {
+                    ("404 Not Found", "Not Found".to_string())
+                };
+
+                let response = format!(
+                    "HTTP/1.1 {}\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",
+                    status, body.len(), body
+                );
+                let _ = stream.write_all(response.as_bytes()).await;
+            });
+        }
+    }
 }
 
 /// Build iongate RouteRules from Spring Gateway routes.

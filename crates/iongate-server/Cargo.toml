@@ -13,6 +13,7 @@ iongate-core.workspace = true
 iongate-config.workspace = true
 iongate-plugin.workspace = true
 iongate-crypto.workspace = true
+iongate-observability.workspace = true
 pingora.workspace = true
 async-trait.workspace = true
 tokio.workspace = true

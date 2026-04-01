@@ -14,6 +14,9 @@ use pingora::proxy::{ProxyHttp, Session};
 use pingora::upstreams::peer::HttpPeer;
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::Instant;
+
+use iongate_observability::{access_log, metrics};
 
 use crate::app_plugins::nacos::NacosDiscovery;
 use crate::app_plugins::spring_compat::parser::SpringGatewayConfig;
@@ -26,12 +29,13 @@ use iongate_plugin::pipeline::Pipeline;
 pub struct EngineCtx {
     pub plugin_ctx: RequestContext,
     pub upstream_addr: Option<String>,
-    /// Buffered response body for plugin processing
     pub response_buf: Vec<u8>,
-    /// Whether response body needs buffering (set if i18n/encrypt plugins are active)
     pub buffer_response: bool,
-    /// Whether response body has been fully collected
     pub response_complete: bool,
+    /// Request timer for metrics
+    pub request_start: Instant,
+    /// Response status code (captured in response_filter)
+    pub response_status: u16,
 }
 
 /// The gateway engine
@@ -84,12 +88,15 @@ impl ProxyHttp for GatewayEngine {
     type CTX = EngineCtx;
 
     fn new_ctx(&self) -> Self::CTX {
+        metrics::connection_opened();
         EngineCtx {
             plugin_ctx: RequestContext::new(String::new(), String::new(), None),
             upstream_addr: None,
             response_buf: Vec::new(),
-            buffer_response: true, // Default: buffer for i18n/encrypt plugins
+            buffer_response: true,
             response_complete: false,
+            request_start: Instant::now(),
+            response_status: 0,
         }
     }
 
@@ -198,8 +205,11 @@ impl ProxyHttp for GatewayEngine {
         upstream_response.insert_header("currentTime", &now_ms.to_string())?;
         upstream_response.insert_header("access-control-allow-origin", "*")?;
 
-        // Plugin Phase 4: Post-Proxy
+        // Capture status for metrics
         let status = upstream_response.status.as_u16();
+        ctx.response_status = status;
+
+        // Plugin Phase 4: Post-Proxy
         let mut plugin_headers = HashMap::new();
         let _ = self.pipeline.run_post_proxy(
             &mut ctx.plugin_ctx, status, &mut plugin_headers,
@@ -258,6 +268,12 @@ impl ProxyHttp for GatewayEngine {
 
             *body = Some(Bytes::from(processed));
             ctx.response_complete = true;
+
+            // Record metrics
+            let route = ctx.plugin_ctx.route_id.as_deref().unwrap_or("-");
+            let duration = ctx.request_start.elapsed().as_secs_f64();
+            metrics::record_request(route, &ctx.plugin_ctx.method, ctx.response_status, duration);
+            metrics::connection_closed();
 
             // Log phase
             tokio::task::block_in_place(|| {
