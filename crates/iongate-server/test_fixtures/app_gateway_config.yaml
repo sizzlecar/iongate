@@ -1,0 +1,182 @@
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: app-quan-content-bff
+          uri: lb://quan-content-bff
+          predicates:
+            - Path=/quan/app/content/**,/quan/loklok/content/**,/quan/spider/content/**,/quan/app/news/homeTabContent,/quan/app/news/topic/*/feed
+          filters:
+            - name: Authenticate
+              args:
+                type: no_auth
+        - id: app-quan-content-bff-must_auth
+          uri: lb://quan-content-bff
+          predicates:
+            - Path=/quan/app/news/topic/subscriptions,/quan/app/news/topic/*/subscribe,/quan/app/news/topic/custom/**
+          filters:
+            - name: Authenticate
+              args:
+                type: must_auth
+        - id: app-quan-config-bff
+          uri: lb://quan-config-bff
+          predicates:
+            - Path=/quan/app/config/**
+          filters:
+            - name: Authenticate
+              args:
+                type: no_auth
+        - id: app-quan-report-bff
+          uri: lb://quan-report-bff
+          predicates:
+            - Path=/quan/app/report/**,/quan/spider/report/**
+          filters:
+            - name: Authenticate
+              args:
+                type: no_auth
+        - id: app-quan-search-bff
+          uri: lb://quan-search-bff
+          predicates:
+            - Path=/quan/app/search/**
+          filters:
+            - name: Authenticate
+              args:
+                type: no_auth
+        - id: app-quan-ds
+          uri: lb://quan-ds-search
+          predicates:
+            - Path=/ds/search/**
+          filters:
+            - name: Authenticate
+              args:
+                type: no_auth
+        - id: app-quan-ds-ai
+          uri: lb://quan-ds-ai-search
+          predicates:
+            - Path=/ds/ai_search/**
+          filters:
+            - name: Authenticate
+              args:
+                type: no_auth
+        - id: app-quan-content-provider
+          uri: lb://quan-content-provider
+          predicates:
+            - Path=/content/app/script/**
+          filters:
+            - name: Authenticate
+              args:
+                type: no_auth
+        - id: app-quan-user-bff-no-auth
+          uri: lb://quan-user-bff
+          predicates:
+            - Path=/quan/app/user/email/validateIsRegister,/quan/app/user/email/sendValidateCode,/quan/app/user/email/checkValidateCode,/quan/app/user/email/register,/quan/app/user/email/resetPassword,/quan/app/user/email/login,/quan/app/user/third/checkLogin,/quan/app/user/third/login,/quan/app/user/tourist/login,/quan/app/user/blacklist/integration/copyright/check,/quan/app/user/fcm/**,/quan/app/user/tag/getUserTag,/quan/app/user/third/checkAndLogin
+          filters:
+            - name: Authenticate
+              args:
+                type: no_auth
+        - id: app-quan-user-bff-auth
+          uri: lb://quan-user-bff
+          predicates:
+            - Path=/quan/app/user/**
+          filters:
+            - name: Authenticate
+              args:
+                type: must_auth
+        - id: app-quan-tools-bff
+          uri: lb://quan-tools-bff
+          predicates:
+            - Path=/quan/tools/**
+          filters:
+            - name: Authenticate
+              args:
+                type: no_auth
+        - id: app-quan-ai-provider
+          uri: lb://quan-ai-provider
+          predicates:
+            - Path=/quan/h5/ai/aegis/stream/doChat
+          filters:
+            - name: Authenticate
+              args:
+                type: no_auth
+        - id: quan-cloud-driver-bff-auth
+          uri: lb://quan-cloud-driver-bff
+          predicates:
+            - Path=/quan/pan/**
+          filters:
+            - name: Authenticate
+              args:
+                type: no_auth
+        - id: quan-trade-bff-no-auth
+          uri: lb://quan-trade-bff
+          predicates:
+            - Path=/quan/commodity/app/market/vip/listV4,/quan/commodity/app/market/vip/listV3,/quan/commodity/app/market/vip/getDeviceTag,/quan/commodity/app/market/vip/newUserRightsInterests,/quan/commodity/app/market/vip/syncDeviceTagStatus
+          filters:
+            - name: Authenticate
+              args:
+                type: no_auth
+        - id: quan-trade-bff
+          uri: lb://quan-trade-bff
+          predicates:
+            - Path=/quan/app/pay/**,/quan/commodity/app/**
+          filters:
+            - name: Authenticate
+              args:
+                type: must_auth
+
+safety:
+  sign:
+    whiteList: ["/quan/app/config/javs/query","/content/app/script/initData","/ds/search/resource","/quan/app/config/appUpdate/query","/quan/app/config/adBlocking/v2/getAdBlockDomain","/quan/tools/sports/event/center/football/fixtures","/third/ali/app/convertImageToWord","/quan/tools/qiniu/token","/quan/h5/ai/aegis/stream/doChat","/quan/app/search/searchV2","/ds/ai_search/resource","/ds/ai_search/lenovo","/ds/ai_search/lenovo_v2","/ds/ai_search/resource_v2","/quan/app/config/ad/config","/quan/app/user/third/checkAndLogin","/ds/ai_search/resource_expand","/quan/commodity/app/market/vip/listV4","/ds/ai_search/integration_filter","/quan/app/config/rn-package/manifest"]
+    expireMinutes: 15150000
+    keyPair:
+      publicKey: test-pub-key
+      privateKey: test-priv-key
+  app:
+    channel:
+      android_official:
+        minVersionCode: 1
+        defalutKeyPair:
+          publicKey: test-channel-pub
+          privateKey: test-channel-priv
+        special:
+          - versionCode: 1
+            publicKey: test-special-pub
+            privateKey: test-special-priv
+        specialList:
+          - minVersionCode: 1
+            publicKey: test-sl-pub
+            privateKey: test-sl-priv
+
+encrypt:
+  whiteList: ["/quan/app/config/javs/query","/content/app/script/initData","/ds/search/resource"]
+  profile: test
+
+ignored:
+  version:
+    urls:
+      - /quan/app/config/appUpdate/query
+      - /quan/app/search/labelQuery
+      - /quan/app/config/rn-package/manifest
+  auth:
+    urls:
+      - /ds/search/resource
+      - /ds/ai_search/resource
+  forcelogin:
+    urls:
+      - /quan/app/config/appUpdate/query
+      - /quan/app/search/labelQuery
+      - /quan/app/config/rn-package/manifest
+
+timezone:
+  gmt:
+    BRT: GMT-03:00
+    EST: GMT-05:00
+    CST: GMT-06:00
+    UTC: GMT+00:00
+    IST: GMT+05:30
+    JST: GMT+09:00
+
+ribbon:
+  ReadTimeout: 1000
+  ConnectTimeout: 1000
+  MaxAutoRetries: 0
+  MaxAutoRetriesNextServer: 0
