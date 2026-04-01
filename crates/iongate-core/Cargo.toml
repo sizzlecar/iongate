@@ -1,0 +1,18 @@
+[package]
+name = "iongate-core"
+version.workspace = true
+edition.workspace = true
+description = "Core proxy engine: router, upstream, health check, Pingora adapter"
+
+[dependencies]
+async-trait.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+http.workspace = true
+bytes.workspace = true
+tracing.workspace = true
+arc-swap.workspace = true
+once_cell.workspace = true
+pingora.workspace = true
+regex.workspace = true
