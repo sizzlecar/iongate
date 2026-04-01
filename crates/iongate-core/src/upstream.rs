@@ -28,17 +28,43 @@ pub enum LbStrategy {
     ConsistentHash,
 }
 
+/// Timeout configuration for upstream connections
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct TimeoutConfig {
+    /// Connection timeout (milliseconds)
+    #[serde(default = "default_connect_timeout")]
+    pub connect_ms: u64,
+    /// Read timeout (milliseconds)
+    #[serde(default = "default_read_timeout")]
+    pub read_ms: u64,
+}
+
+impl Default for TimeoutConfig {
+    fn default() -> Self {
+        Self { connect_ms: 2000, read_ms: 5000 }
+    }
+}
+
+fn default_connect_timeout() -> u64 { 2000 }
+fn default_read_timeout() -> u64 { 5000 }
+
 /// An upstream service with its instances and load balancing config.
 pub struct Upstream {
     pub name: String,
     pub instances: Vec<Instance>,
     pub strategy: LbStrategy,
+    pub timeout: TimeoutConfig,
     counter: AtomicUsize,
 }
 
 impl Upstream {
     pub fn new(name: String, instances: Vec<Instance>, strategy: LbStrategy) -> Self {
-        Self { name, instances, strategy, counter: AtomicUsize::new(0) }
+        Self { name, instances, strategy, timeout: TimeoutConfig::default(), counter: AtomicUsize::new(0) }
+    }
+
+    pub fn with_timeout(mut self, timeout: TimeoutConfig) -> Self {
+        self.timeout = timeout;
+        self
     }
 
     /// Select a healthy instance using the configured strategy.

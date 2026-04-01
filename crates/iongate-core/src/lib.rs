@@ -11,3 +11,5 @@ pub mod upstream;
 pub mod health;
 pub mod engine;
 pub mod error;
+pub mod circuit_breaker;
+pub mod retry;
