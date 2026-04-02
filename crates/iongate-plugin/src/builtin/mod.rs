@@ -6,3 +6,4 @@ pub mod key_auth;
 pub mod rate_limit;
 pub mod response_header;
 pub mod logging;
+pub mod url_rewrite;
