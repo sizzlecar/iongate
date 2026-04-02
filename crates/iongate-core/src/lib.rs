@@ -14,3 +14,4 @@ pub mod error;
 pub mod circuit_breaker;
 pub mod retry;
 pub mod protocol;
+pub mod tls;
