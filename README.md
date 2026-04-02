@@ -156,4 +156,4 @@ let user_id = ctx.get::<String>("user_id");
 
 ## License
 
-Apache-2.0
+MIT
