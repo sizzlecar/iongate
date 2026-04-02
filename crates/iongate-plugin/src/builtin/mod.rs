@@ -7,3 +7,4 @@ pub mod rate_limit;
 pub mod response_header;
 pub mod logging;
 pub mod url_rewrite;
+pub mod request_transform;
