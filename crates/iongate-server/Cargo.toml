@@ -35,4 +35,7 @@ md5.workspace = true
 bytes.workspace = true
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["test-util", "macros"] }
+tokio = { workspace = true, features = ["test-util", "macros", "net"] }
+reqwest = { workspace = true }
+wiremock = "0.6"
+serde_json.workspace = true
