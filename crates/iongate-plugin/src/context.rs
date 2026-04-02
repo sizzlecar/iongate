@@ -34,6 +34,15 @@ pub struct RequestContext {
     /// Whether response body should be fully buffered before delivering
     pub buffer_response: bool,
 
+    /// Whether this is a streaming response (SSE, gRPC, chunked)
+    pub streaming: bool,
+    /// Number of response chunks sent
+    pub stream_chunks: u64,
+    /// Total bytes streamed
+    pub stream_bytes: u64,
+    /// Time of first chunk (for TTFT calculation)
+    pub stream_start: Option<std::time::Instant>,
+
     // Type-erased key-value store for plugin-to-plugin communication
     store: HashMap<(&'static str, TypeId), Box<dyn Any + Send + Sync>>,
 }
@@ -50,6 +59,10 @@ impl RequestContext {
             request_body: None,
             response_sent: false,
             buffer_response: false,
+            streaming: false,
+            stream_chunks: 0,
+            stream_bytes: 0,
+            stream_start: None,
             store: HashMap::new(),
         }
     }

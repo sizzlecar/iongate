@@ -87,6 +87,23 @@ pub trait Plugin: Send + Sync {
         Ok(body)
     }
 
+    // ───── Phase 5b: Stream ─────
+    /// Process response chunks one by one (SSE, gRPC streaming, chunked transfer).
+    /// Only called when the response is streaming (ctx.streaming == true).
+    ///
+    /// Return values:
+    /// - `Ok(Some(data))` — modified chunk, send to client
+    /// - `Ok(None)` — swallow this chunk, don't send
+    /// - `Err(...)` — abort the stream, send error to client
+    async fn on_response_chunk(
+        &self,
+        _ctx: &mut RequestContext,
+        chunk: &[u8],
+        _is_last: bool,
+    ) -> Result<Option<Vec<u8>>, GatewayError> {
+        Ok(Some(chunk.to_vec()))
+    }
+
     // ───── Phase 6: Log ─────
     /// Access logging, metrics emission. Cannot modify request/response.
     async fn on_log(&self, _ctx: &RequestContext) {

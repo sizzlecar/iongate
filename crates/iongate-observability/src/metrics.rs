@@ -101,6 +101,49 @@ pub fn record_upstream_error(upstream: &str) {
     UPSTREAM_ERRORS.with_label_values(&[upstream]).inc();
 }
 
+// ── AI Gateway Metrics ──────────────────────────────────────────────
+
+/// AI token counter: labels = [model, direction(input/output), consumer]
+static AI_TOKENS: Lazy<IntCounterVec> = Lazy::new(|| {
+    let opts = Opts::new("iongate_ai_tokens_total", "Total AI tokens processed");
+    let counter = IntCounterVec::new(opts, &["model", "direction", "consumer"]).unwrap();
+    REGISTRY.register(Box::new(counter.clone())).unwrap();
+    counter
+});
+
+/// Time to first token: labels = [model]
+static AI_TTFT: Lazy<HistogramVec> = Lazy::new(|| {
+    let opts = HistogramOpts::new("iongate_ai_ttft_seconds", "Time to first token")
+        .buckets(vec![0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0]);
+    let histogram = HistogramVec::new(opts, &["model"]).unwrap();
+    REGISTRY.register(Box::new(histogram.clone())).unwrap();
+    histogram
+});
+
+/// Stream duration: labels = [model]
+static AI_STREAM_DURATION: Lazy<HistogramVec> = Lazy::new(|| {
+    let opts = HistogramOpts::new("iongate_ai_stream_duration_seconds", "AI stream duration")
+        .buckets(vec![0.5, 1.0, 2.0, 5.0, 10.0, 30.0, 60.0]);
+    let histogram = HistogramVec::new(opts, &["model"]).unwrap();
+    REGISTRY.register(Box::new(histogram.clone())).unwrap();
+    histogram
+});
+
+/// Record AI token usage
+pub fn record_ai_tokens(model: &str, direction: &str, consumer: &str, count: u64) {
+    AI_TOKENS.with_label_values(&[model, direction, consumer]).inc_by(count);
+}
+
+/// Record time to first token
+pub fn record_ai_ttft(model: &str, ttft_secs: f64) {
+    AI_TTFT.with_label_values(&[model]).observe(ttft_secs);
+}
+
+/// Record AI stream duration
+pub fn record_ai_stream_duration(model: &str, duration_secs: f64) {
+    AI_STREAM_DURATION.with_label_values(&[model]).observe(duration_secs);
+}
+
 /// Render all metrics in Prometheus text format
 pub fn render() -> String {
     let encoder = TextEncoder::new();

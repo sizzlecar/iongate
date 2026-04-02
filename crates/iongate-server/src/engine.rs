@@ -123,6 +123,7 @@ impl ProxyHttp for GatewayEngine {
         // Detect protocol — gRPC/WebSocket/SSE skip response body buffering
         let protocol = iongate_core::protocol::detect(&headers, None);
         ctx.buffer_response = protocol.should_buffer_response();
+        ctx.plugin_ctx.streaming = protocol.is_streaming();
         ctx.plugin_ctx.set::<String>("protocol", format!("{:?}", protocol));
 
         // Plugin Phase 1: Access
@@ -259,7 +260,28 @@ impl ProxyHttp for GatewayEngine {
         ctx: &mut Self::CTX,
     ) -> Result<Option<std::time::Duration>> {
         if !ctx.buffer_response {
-            // Non-JSON: pass through without buffering
+            // Streaming response — run chunk through plugins if streaming is enabled
+            if ctx.plugin_ctx.streaming {
+                if let Some(ref data) = body {
+                    if ctx.plugin_ctx.stream_start.is_none() {
+                        ctx.plugin_ctx.stream_start = Some(Instant::now());
+                    }
+                    let chunk = data.to_vec();
+                    let result = tokio::task::block_in_place(|| {
+                        tokio::runtime::Handle::current().block_on(async {
+                            self.pipeline.run_response_chunk(
+                                &mut ctx.plugin_ctx, &chunk, end_of_stream,
+                            ).await
+                        })
+                    });
+                    match result {
+                        Ok(Some(modified)) => *body = Some(Bytes::from(modified)),
+                        Ok(None) => *body = None, // chunk swallowed
+                        Err(_) => {} // error: let chunk pass through
+                    }
+                }
+            }
+            // Non-streaming non-JSON: pass through without buffering
             return Ok(None);
         }
 

@@ -148,6 +148,33 @@ impl Pipeline {
         Ok(body)
     }
 
+    /// Phase 5b: Stream — process a single response chunk through all plugins.
+    /// Returns the (possibly modified) chunk, or None to swallow it.
+    pub async fn run_response_chunk(
+        &self,
+        ctx: &mut RequestContext,
+        chunk: &[u8],
+        is_last: bool,
+    ) -> Result<Option<Vec<u8>>, GatewayError> {
+        let mut current: Option<Vec<u8>> = Some(chunk.to_vec());
+
+        for p in self.active_plugins(ctx) {
+            if let Some(data) = current {
+                current = p.plugin.on_response_chunk(ctx, &data, is_last).await?;
+            } else {
+                break; // chunk was swallowed
+            }
+        }
+
+        // Update streaming stats
+        if let Some(ref data) = current {
+            ctx.stream_chunks += 1;
+            ctx.stream_bytes += data.len() as u64;
+        }
+
+        Ok(current)
+    }
+
     /// Phase 6: Log
     pub async fn run_log(&self, ctx: &RequestContext) {
         for p in &self.global {
