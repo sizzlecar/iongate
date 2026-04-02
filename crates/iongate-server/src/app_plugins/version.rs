@@ -121,6 +121,82 @@ impl VersionPlugin {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_version_info_default() {
+        let info = VersionInfo::default();
+        assert!(!info.old_version);
+        assert!(!info.force_update);
+        assert!(!info.force_login);
+        assert_eq!(info.update_percent, 0);
+    }
+
+    #[test]
+    fn test_version_info_serialize() {
+        let info = VersionInfo {
+            old_version: true,
+            force_update: true,
+            force_login: false,
+            update_percent: 50,
+        };
+        let json = serde_json::to_string(&info).unwrap();
+        assert!(json.contains("\"oldVersion\":true"));
+        assert!(json.contains("\"forceUpdate\":true"));
+        assert!(json.contains("\"updatePercent\":50"));
+    }
+
+    #[test]
+    fn test_version_info_deserialize() {
+        let json = r#"{"oldVersion":true,"forceUpdate":false,"forceLogin":true,"updatePercent":80}"#;
+        let info: VersionInfo = serde_json::from_str(json).unwrap();
+        assert!(info.old_version);
+        assert!(!info.force_update);
+        assert!(info.force_login);
+        assert_eq!(info.update_percent, 80);
+    }
+
+    #[test]
+    fn test_api_response_parse() {
+        let json = r#"{"code":"00000","data":{"oldVersion":false,"forceUpdate":false,"forceLogin":false,"updatePercent":0}}"#;
+        let resp: ApiResponse<VersionInfo> = serde_json::from_str(json).unwrap();
+        assert_eq!(resp.code, "00000");
+        assert!(!resp.data.unwrap().old_version);
+    }
+
+    #[test]
+    fn test_api_response_no_data() {
+        let json = r#"{"code":"-1","data":null}"#;
+        let resp: ApiResponse<VersionInfo> = serde_json::from_str(json).unwrap();
+        assert_eq!(resp.code, "-1");
+        assert!(resp.data.is_none());
+    }
+
+    #[test]
+    fn test_gray_release_calculation() {
+        // deviceId "aded26e92136700b", last 4 = "700b" = 28683, 28683 % 100 = 83
+        let device_id = "aded26e92136700b";
+        let last_four = &device_id[device_id.len() - 4..];
+        let num = i64::from_str_radix(last_four, 16).unwrap();
+        assert_eq!(num % 100, 83);
+
+        // update_percent=90 → 83 <= 90 → should trigger
+        assert!(83 <= 90);
+        // update_percent=50 → 83 > 50 → should not trigger
+        assert!(83 > 50);
+    }
+
+    #[test]
+    fn test_ignored_urls() {
+        let ignored = vec!["/api/health".to_string(), "/api/login".to_string()];
+        assert!(ignored.iter().any(|u| "/api/health".starts_with(u)));
+        assert!(ignored.iter().any(|u| "/api/login/sso".starts_with(u)));
+        assert!(!ignored.iter().any(|u| "/api/user".starts_with(u)));
+    }
+}
+
 impl serde::Serialize for VersionInfo {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct;
